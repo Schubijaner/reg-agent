@@ -157,7 +157,6 @@ button {
 .top-action,
 .primary,
 .secondary,
-.trace-toggle,
 .timeline-item,
 .upload-zone,
 .query-bar button {
@@ -190,7 +189,6 @@ button {
 .top-action:hover:enabled,
 .primary:hover:enabled,
 .secondary:hover:enabled,
-.trace-toggle:hover,
 .timeline-item:hover,
 .upload-zone:hover,
 .query-bar button:hover:enabled {
@@ -360,7 +358,6 @@ button {
 
 .file-meta strong,
 .viewer-value,
-.trace-item span,
 .chat-bubble,
 .timeline-title,
 .timeline-item p {
@@ -464,75 +461,6 @@ button {
 
 .trace-bubble {
   max-width: 100%;
-}
-
-.trace-title {
-  display: flex;
-  align-items: center;
-  gap: 0.4rem;
-  color: var(--accent);
-  font-weight: 600;
-  margin-bottom: 0.35rem;
-}
-
-.analysis-trace {
-  border-top: 1px solid var(--line);
-  padding-top: 0.75rem;
-  margin-top: 0.15rem;
-}
-
-.trace-toggle {
-  width: 100%;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-  padding: 0.7rem 0.85rem;
-  border-radius: 14px;
-  background: rgba(5, 10, 18, 0.72);
-  color: #d9e3f0;
-  cursor: pointer;
-  border: 1px solid rgba(126, 144, 173, 0.16);
-}
-
-.trace-toggle-label {
-  display: flex;
-  align-items: center;
-  gap: 0.45rem;
-}
-
-.trace-content {
-  margin-top: 0.6rem;
-  padding: 0.9rem;
-  display: grid;
-  gap: 0.75rem;
-  color: #cdd8e9;
-}
-
-.trace-list {
-  display: grid;
-  gap: 0.45rem;
-}
-
-.trace-item {
-  display: grid;
-  gap: 0.15rem;
-  padding: 0.7rem 0.8rem;
-  border-radius: 14px;
-  background: rgba(4, 9, 18, 0.58);
-  border: 1px solid rgba(126, 144, 173, 0.12);
-}
-
-.trace-item span {
-  display: flex;
-  justify-content: space-between;
-  gap: 1rem;
-  font-size: 0.86rem;
-}
-
-.trace-item small {
-  color: var(--text-dim);
-  line-height: 1.4;
 }
 
 .query-bar {

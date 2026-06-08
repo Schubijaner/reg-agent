@@ -2,8 +2,6 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
   AlertTriangle,
   BrainCircuit,
-  ChevronDown,
-  ChevronRight,
   Clock,
   Cpu,
   Database,
@@ -117,13 +115,12 @@ function buildFallbackMessages(fileName: string | null): ChatMessage[] {
 export function Home() {
   const [file, setFile] = useState<File | null>(null);
   const [caseForm, setCaseForm] = useState<CaseForm>(initialCaseForm);
-  const [question, setQuestion] = useState("Analysiere auf USB-Datenexfiltration und finde verdächtige Dokumente.");
+  const [question, setQuestion] = useState("");
   const [chatLog, setChatLog] = useState<ChatMessage[]>(buildFallbackMessages(null));
   const [result, setResult] = useState<AnalyzeResponse | null>(null);
   const [loading, setLoading] = useState(false);
   const [reportLoading, setReportLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [thoughtExpanded, setThoughtExpanded] = useState(true);
   const [selectedEvidenceId, setSelectedEvidenceId] = useState<number | null>(null);
   const chatEndRef = useRef<HTMLDivElement | null>(null);
 
@@ -377,41 +374,6 @@ export function Home() {
             <div ref={chatEndRef} />
           </div>
 
-          <div className="analysis-trace">
-            <button className="trace-toggle" onClick={() => setThoughtExpanded((previous) => !previous)}>
-              <span className="trace-toggle-label">
-                <Cpu size={14} /> Agenten-Trace
-              </span>
-              {thoughtExpanded ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
-            </button>
-
-            {thoughtExpanded ? (
-              <div className="trace-content">
-                {result ? (
-                  <>
-                    <p>
-                      <strong>Direkte Antwort:</strong> {result.answer}
-                    </p>
-                    <p>
-                      <strong>Zusammenfassung:</strong> {result.summary}
-                    </p>
-                    <div className="trace-list">
-                      {result.tool_trace.map((trace, index) => (
-                        <div key={`${trace.tool_name}-${index}`} className="trace-item">
-                          <span>{trace.tool_name}</span>
-                          <span>{trace.status}</span>
-                          {trace.details ? <small>{trace.details}</small> : null}
-                        </div>
-                      ))}
-                    </div>
-                  </>
-                ) : (
-                  <p className="muted">Nach der ersten Analyse erscheinen hier Antwort, Zusammenfassung und Tool-Trace.</p>
-                )}
-              </div>
-            ) : null}
-          </div>
-
           <div className="query-bar">
             <div className="query-icon">
               <FileSearch size={16} />
@@ -434,13 +396,13 @@ export function Home() {
         <aside className="right-column">
           <section className="panel card-panel timeline-panel">
             <h2 className="section-title">
-              <Clock size={16} /> Forensische Zeitleiste
+              <Clock size={16} /> Befunde
             </h2>
 
             {timeline.length === 0 ? (
               <div className="empty-state">
                 <FileSearch size={44} />
-                <p>Starte eine Analyse, um hier forensische Beweise und die Zeitleiste zu sehen.</p>
+                <p>Starte eine Analyse, um hier passende Befunde anzuzeigen.</p>
               </div>
             ) : (
               <div className="timeline-list">
