@@ -14,6 +14,13 @@ export type ToolTrace = {
   details?: string;
 };
 
+export type AnalyzedTreeNode = {
+  name: string;
+  path?: string;
+  type?: "registry" | "file";
+  children?: AnalyzedTreeNode[];
+};
+
 export type AnalyzeResponse = {
   answer: string;
   summary: string;
@@ -21,6 +28,7 @@ export type AnalyzeResponse = {
   reasoning: string;
   tool_trace: ToolTrace[];
   limitations: string[];
+  analyzed_tree?: AnalyzedTreeNode | null;
 };
 
 export type CaseMetadata = {

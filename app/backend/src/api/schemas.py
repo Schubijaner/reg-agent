@@ -24,3 +24,4 @@ class AnalyzeResponse(BaseModel):
     reasoning: str
     tool_trace: list[ToolTraceEntry] = Field(default_factory=list)
     limitations: list[str] = Field(default_factory=list)
+    analyzed_tree: dict | None = None

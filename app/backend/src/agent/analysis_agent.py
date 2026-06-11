@@ -241,6 +241,102 @@ def _extract_findings_from_payloads(payloads: list[str]) -> list[dict[str, Any]]
     return findings
 
 
+def _collect_paths_from_payloads(payloads: list[str]) -> list[str]:
+    paths: list[str] = []
+    for observation in payloads:
+        try:
+            payload = json.loads(observation)
+        except Exception:
+            continue
+        if not isinstance(payload, dict):
+            continue
+        matches = payload.get("data", {}).get("matches", []) if isinstance(payload.get("data"), dict) else []
+        for match in matches:
+            kp = match.get("key_path") or match.get("key") or None
+            if kp:
+                paths.append(str(kp))
+        key_path = payload.get("data", {}).get("key_path") if isinstance(payload.get("data"), dict) else None
+        if key_path:
+            paths.append(str(key_path))
+        recent_files = payload.get("data", {}).get("files", []) if isinstance(payload.get("data"), dict) else []
+        for f in recent_files:
+            if isinstance(f, str) and f:
+                paths.append(f"file:{f}")
+    seen: set[str] = set()
+    out: list[str] = []
+    for p in paths:
+        if p not in seen:
+            seen.add(p)
+            out.append(p)
+    return out
+
+
+def _build_analyzed_tree(paths: list[str]) -> dict[str, Any] | None:
+    if not paths:
+        return None
+    root = {"name": "root", "children": []}
+
+    def add_parts(parent: dict, parts: list[str], full_path: str, node_type: str, as_folder: bool = False):
+        # If there are no more parts and this represents a leaf
+        if not parts:
+            # For folders we want to increment a count on the parent node rather than list every file
+            if as_folder:
+                # parent represents the folder node; increment its count
+                parent.setdefault("count", 0)
+                parent["count"] = parent.get("count", 0) + 1
+            else:
+                parent.setdefault("children", []).append({"name": full_path.split("\\")[-1] or full_path, "path": full_path, "type": node_type})
+            return
+
+        head = parts[0]
+        rest = parts[1:]
+        # Find existing child with same name (regardless of type for folder grouping)
+        for c in parent.get("children", []):
+            if c.get("name") == head:
+                # If this is the last part and we're treating it as a folder entry, ensure node has 'count'
+                if not rest and as_folder:
+                    c.setdefault("count", 0)
+                    c["count"] = c.get("count", 0) + 1
+                    return
+                add_parts(c, rest, full_path, node_type, as_folder=as_folder)
+                return
+
+        # Create node; if there are more parts create an inner node
+        node: dict[str, Any]
+        if rest:
+            node = {"name": head, "children": [], "type": node_type}
+            parent.setdefault("children", []).append(node)
+            add_parts(node, rest, full_path, node_type, as_folder=as_folder)
+            return
+        # Last part
+        if as_folder:
+            # create a folder node which will track counts of contained files
+            node = {"name": head, "type": node_type, "count": 1}
+            parent.setdefault("children", []).append(node)
+        else:
+            node = {"name": head, "path": full_path, "type": node_type}
+            parent.setdefault("children", []).append(node)
+
+    for p in paths:
+        if p.startswith("file:"):
+            file_path = p[len("file:"):]
+            # Determine folder parts; if there's a directory, group files under their folder.
+            norm = os.path.normpath(file_path)
+            dirpath = os.path.dirname(norm)
+            if dirpath:
+                parts = [part for part in re.split(r"[\\/]+", dirpath) if part]
+                # Treat the last node as a folder that accumulates counts instead of listing every file
+                add_parts(root, parts, dirpath, "file", as_folder=True)
+            else:
+                # No directory information available — bucket into a generic RecentFiles node
+                add_parts(root, ["RecentFiles"], "RecentFiles", "file", as_folder=True)
+        else:
+            parts = [part for part in p.split("\\") if part]
+            add_parts(root, parts, p, "registry")
+
+    return root
+
+
 def _is_tool_message(message: Any) -> bool:
     if isinstance(message, ToolMessage):
         return True
@@ -427,10 +523,14 @@ def run_analysis_agent(
     findings = _extract_findings_from_payloads(tool_payloads)
     tool_trace = _build_trace_from_messages(messages)
 
+    analyzed_paths = _collect_paths_from_payloads(tool_payloads)
+    analyzed_tree = _build_analyzed_tree(analyzed_paths)
+
     return {
         "answer": answer_text or "Keine belastbare Antwort erzeugt.",
         "summary": answer_text[:260] if answer_text else "Keine Zusammenfassung verfügbar.",
         "findings": findings,
+        "analyzed_tree": analyzed_tree,
         "reasoning": "Antwort wurde durch einen ReAct-Agenten mit Python-Registry-Explorer-Tools erzeugt.",
         "tool_trace": tool_trace,
         "limitations": [
